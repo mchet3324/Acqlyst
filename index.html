@@ -4,128 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Acqlyst | AI Multifamily Underwriting Copilot</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/components.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="container topbar-inner">
-        <div class="brand">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <strong>Acqlyst</strong>
-        </div>
-        <span class="badge">MVP</span>
-      </div>
-    </header>
-
-    <main class="container app-shell">
-      <section class="hero card">
-        <h1>AI-powered multifamily deal review and underwriting copilot</h1>
-        <p>
-          Upload a deal package and get a first-pass underwriting brief:
-          investment summary, risk review, sponsor diligence questions,
-          sensitivity analysis, and a confidence score.
-        </p>
-        <p class="disclaimer" role="note">
-          Acqlyst provides first-pass underwriting support and diligence review.
-          It does <strong>not</strong> provide financial, legal, or tax advice.
-          Final investment decisions remain your responsibility.
-        </p>
-      </section>
-
-      <section class="card">
-        <h2>1) Upload deal package</h2>
-        <form id="uploadForm" novalidate>
-          <label class="field">
-            Deal name
-            <input id="dealName" type="text" placeholder="Sunset Ridge Apartments" required />
-          </label>
-          <label class="field">
-            Asset location
-            <input id="location" type="text" placeholder="Tampa, FL" required />
-          </label>
-          <label class="field">
-            Purchase price (USD)
-            <input id="purchasePrice" type="number" min="1" step="1000" placeholder="12500000" required />
-          </label>
-          <label class="field">
-            Upload files (OM, T12, rent roll, debt terms, sponsor memo)
-            <input id="files" type="file" multiple required />
-          </label>
-          <p class="helper">
-            Recommended: include at least OM + T12 + rent roll for stronger first-pass output.
-          </p>
-          <div id="formError" class="error" role="alert" aria-live="polite"></div>
-          <button id="analyzeButton" class="btn" type="submit">Run first-pass review</button>
-        </form>
-      </section>
-
-      <section id="loadingState" class="card state hidden" aria-live="polite">
-        <div class="spinner" aria-hidden="true"></div>
-        <div>
-          <h3>Analyzing deal package...</h3>
-          <p>Extracting high-signal insights, risks, and diligence questions.</p>
-        </div>
-      </section>
-
-      <section id="emptyState" class="card state">
-        <h3>No analysis yet</h3>
-        <p>Upload a deal package to generate your first-pass underwriting review.</p>
-      </section>
-
-      <section id="errorState" class="card state hidden" role="alert">
-        <h3>Analysis unavailable</h3>
-        <p id="errorText">Something went wrong while generating the review.</p>
-      </section>
-
-      <section id="results" class="hidden">
-        <div class="grid">
-          <article class="card">
-            <h2>Investment summary</h2>
-            <p id="summaryText"></p>
-          </article>
-          <article class="card">
-            <h2>Deal confidence score</h2>
-            <div class="score-wrap">
-              <span id="confidenceScore" class="score">--</span>
-              <span>/100</span>
-            </div>
-            <p id="confidenceRationale"></p>
-          </article>
-        </div>
-
-        <div class="grid">
-          <article class="card">
-            <h2>Risk review</h2>
-            <ul id="riskList" class="list"></ul>
-          </article>
-          <article class="card">
-            <h2>Sponsor diligence questions</h2>
-            <ul id="questionsList" class="list"></ul>
-          </article>
-        </div>
-
-        <article class="card">
-          <h2>Sensitivity analysis (first-pass)</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Scenario</th>
-                  <th>NOI Change</th>
-                  <th>Exit Cap Change</th>
-                  <th>Implied Value Impact</th>
-                </tr>
-              </thead>
-              <tbody id="sensitivityBody"></tbody>
-            </table>
-          </div>
-          <p class="helper">
-            Directional only. Validate assumptions with full model underwriting.
-          </p>
-        </article>
-      </section>
-    </main>
-
-    <script src="./script.js"></script>
+    <div id="app"></div>
+    <script type="module" src="./app/main.js"></script>
   </body>
 </html>
