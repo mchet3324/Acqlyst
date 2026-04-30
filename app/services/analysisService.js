@@ -28,6 +28,9 @@ export function buildAnalysis({ deal, docSignals }) {
       { scenario: "Upside", noi: "+5%", cap: "-25 bps", impact: "+8% to +12%" },
     ],
     missingDocuments: docSignals.missingDocuments,
+    detectedDocTypes: docSignals.detectedDocTypes,
+    detectionEvidence: docSignals.evidence,
+    parsingStats: docSignals.parsingStats,
     disclaimer:
       "Acqlyst is first-pass underwriting support and not financial, legal, or tax advice.",
   };

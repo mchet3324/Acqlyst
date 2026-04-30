@@ -2,6 +2,14 @@ function renderTabContent(deal, tab) {
   const analysis = deal.analysis;
   if (!analysis) return "<p class='muted'>Analysis is still processing.</p>";
 
+  const evidence = analysis.detectionEvidence || { om: [], t12: [], rentRoll: [] };
+  const parsingStats = analysis.parsingStats || {
+    parsedFiles: 0,
+    totalFiles: 0,
+    excelSheetsScanned: 0,
+    errors: [],
+  };
+
   if (tab === "overview") {
     return `
       <article class="card">
@@ -12,16 +20,53 @@ function renderTabContent(deal, tab) {
         <h2>Deal confidence</h2>
         <h3>${analysis.confidence.overallScore}/100</h3>
         <p>${analysis.confidence.rationale}</p>
+        <div class="confidence-grid">
+          ${analysis.confidence.components
+            .map(
+              (component) => `
+                <div class="confidence-row">
+                  <span>${component.label}</span>
+                  <strong>${component.score}</strong>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
       </article>
       <article class="card">
-        <h2>Missing documents</h2>
+        <h2>Document coverage</h2>
         ${
           analysis.missingDocuments.length === 0
-            ? "<p>None detected from filename classification.</p>"
+            ? "<p>All core docs detected from parsed content.</p>"
             : `<ul>${analysis.missingDocuments
                 .map((doc) => `<li>${doc}</li>`)
                 .join("")}</ul>`
         }
+        <p class="muted">Files parsed: ${parsingStats.parsedFiles}/${parsingStats.totalFiles} | Excel sheets scanned: ${parsingStats.excelSheetsScanned}</p>
+        ${
+          parsingStats.errors.length > 0
+            ? `<p class="error">Some files could not be fully parsed.</p><ul>${parsingStats.errors
+                .map((err) => `<li>${err}</li>`)
+                .join("")}</ul>`
+            : ""
+        }
+      </article>
+      <article class="card">
+        <h2>Detection evidence</h2>
+        <div class="evidence-grid">
+          <div>
+            <h3>OM</h3>
+            ${evidence.om.length ? `<ul>${evidence.om.map((x) => `<li>${x}</li>`).join("")}</ul>` : "<p class='muted'>No OM evidence</p>"}
+          </div>
+          <div>
+            <h3>T12</h3>
+            ${evidence.t12.length ? `<ul>${evidence.t12.map((x) => `<li>${x}</li>`).join("")}</ul>` : "<p class='muted'>No T12 evidence</p>"}
+          </div>
+          <div>
+            <h3>Rent Roll</h3>
+            ${evidence.rentRoll.length ? `<ul>${evidence.rentRoll.map((x) => `<li>${x}</li>`).join("")}</ul>` : "<p class='muted'>No rent roll evidence</p>"}
+          </div>
+        </div>
       </article>
     `;
   }

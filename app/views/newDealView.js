@@ -1,28 +1,6 @@
 import { MAX_FILE_COUNT, DEAL_STATUS } from "../constants.js";
 import { buildAnalysis } from "../services/analysisService.js";
-
-function buildDocSignals(files) {
-  const names = Array.from(files, (file) => file.name.toLowerCase());
-  const hasOm = names.some((name) => name.includes("om"));
-  const hasT12 = names.some((name) => name.includes("t12"));
-  const hasRentRoll = names.some((name) => name.includes("rent"));
-
-  const missingDocuments = [];
-  if (!hasOm) missingDocuments.push("OM");
-  if (!hasT12) missingDocuments.push("T12");
-  if (!hasRentRoll) missingDocuments.push("Rent Roll");
-
-  const documentCompleteness = Math.round(((3 - missingDocuments.length) / 3) * 100);
-
-  return {
-    documentCompleteness,
-    financialConsistency: 58,
-    debtResilience: 56,
-    marketSensitivity: 54,
-    sponsorConfidence: 55,
-    missingDocuments,
-  };
-}
+import { parseDealFiles } from "../services/parseService.js";
 
 export function renderNewDealView({ root, setState, actions, navigate }) {
   root.innerHTML = `
@@ -37,29 +15,47 @@ export function renderNewDealView({ root, setState, actions, navigate }) {
         <header class="topbar">
           <h1>New deal intake</h1>
         </header>
-        <article class="card">
-          <h2>Step 1 of 3: Basic package upload</h2>
-          <p class="muted">Acqlyst provides first-pass underwriting support only, not investment advice.</p>
-          <form id="newDealForm" class="form-grid">
-            <label>Deal name<input id="dealName" required placeholder="Sunset Ridge Apartments"/></label>
-            <label>Location<input id="location" required placeholder="Tampa, FL"/></label>
-            <label>Purchase price (USD)<input id="purchasePrice" type="number" min="1" required /></label>
-            <label>Upload documents<input id="files" type="file" multiple required /></label>
-            <p class="muted">Recommended docs: OM, T12, rent roll, debt terms, sponsor memo.</p>
-            <p id="formError" class="error"></p>
-            <button class="btn" type="submit">Run first-pass review</button>
-          </form>
-        </article>
+        <section class="hero-panel">
+          <h2>Upload and analyze your deal package</h2>
+          <p class="muted">Acqlyst reads uploaded docs for first-pass underwriting support. It does not provide investment advice.</p>
+        </section>
+        <div class="split-grid">
+          <article class="card">
+            <h2>Step 1 of 3: Intake</h2>
+            <form id="newDealForm" class="form-grid">
+              <label>Deal name<input id="dealName" required placeholder="Sunset Ridge Apartments"/></label>
+              <label>Location<input id="location" required placeholder="Tampa, FL"/></label>
+              <label>Purchase price (USD)<input id="purchasePrice" type="number" min="1" required /></label>
+              <label>Upload documents<input id="files" type="file" multiple required /></label>
+              <p class="muted">Recommended docs: OM, T12, rent roll, debt terms, sponsor memo.</p>
+              <div id="analysisStatus" class="status-line">Ready to run first-pass review.</div>
+              <p id="formError" class="error"></p>
+              <button id="analyzeBtn" class="btn" type="submit">Run first-pass review</button>
+            </form>
+          </article>
+          <article class="card">
+            <h2>What gets analyzed</h2>
+            <ul class="bullet-list">
+              <li>Spreadsheet tabs/sheets are scanned end-to-end.</li>
+              <li>Key diligence signals are detected from document content.</li>
+              <li>Coverage and missing-doc checks feed confidence scoring.</li>
+              <li>Directional outputs are generated for fast triage.</li>
+            </ul>
+          </article>
+        </div>
       </section>
     </div>
   `;
 
   const form = document.getElementById("newDealForm");
   const formError = document.getElementById("formError");
+  const analyzeBtn = document.getElementById("analyzeBtn");
+  const analysisStatus = document.getElementById("analysisStatus");
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     formError.textContent = "";
+    analyzeBtn.disabled = true;
 
     const dealName = document.getElementById("dealName").value.trim();
     const location = document.getElementById("location").value.trim();
@@ -68,40 +64,57 @@ export function renderNewDealView({ root, setState, actions, navigate }) {
 
     if (!dealName || !location || !purchasePrice || files.length === 0) {
       formError.textContent = "Complete all fields and upload at least one file.";
+      analyzeBtn.disabled = false;
       return;
     }
     if (files.length > MAX_FILE_COUNT) {
       formError.textContent = `Please upload no more than ${MAX_FILE_COUNT} files.`;
+      analyzeBtn.disabled = false;
       return;
     }
 
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const docSignals = buildDocSignals(files);
+    try {
+      analysisStatus.textContent = "Parsing uploaded files...";
 
-    const deal = {
-      id,
-      name: dealName,
-      location,
-      purchasePrice,
-      status: DEAL_STATUS.PROCESSING,
-      files: Array.from(files).map((file) => ({
-        id: crypto.randomUUID(),
-        name: file.name,
-        size: file.size,
-      })),
-      createdAt: now,
-      updatedAt: now,
-    };
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const deal = {
+        id,
+        name: dealName,
+        location,
+        purchasePrice,
+        status: DEAL_STATUS.PROCESSING,
+        files: Array.from(files).map((file) => ({
+          id: crypto.randomUUID(),
+          name: file.name,
+          size: file.size,
+        })),
+        createdAt: now,
+        updatedAt: now,
+      };
 
-    setState((prev) => actions.createDeal(prev, deal));
+      setState((prev) => actions.createDeal(prev, deal));
 
-    const analysis = buildAnalysis({ deal, docSignals });
+      const docSignals = await parseDealFiles(files, (progress) => {
+        analysisStatus.textContent = `Parsing ${progress.fileName} (${progress.current}/${progress.total})...`;
+      });
 
-    setState((prev) =>
-      actions.updateDeal(prev, id, { status: DEAL_STATUS.READY, analysis })
-    );
+      analysisStatus.textContent = "Building underwriting analysis...";
+      const analysis = buildAnalysis({ deal, docSignals });
 
-    navigate(`/deals/${id}/overview`);
+      setState((prev) =>
+        actions.updateDeal(prev, id, { status: DEAL_STATUS.READY, analysis })
+      );
+
+      navigate(`/deals/${id}/overview`);
+    } catch (error) {
+      formError.textContent =
+        error instanceof Error
+          ? error.message
+          : "Unable to analyze files. Please try again.";
+      analysisStatus.textContent = "Analysis failed.";
+    } finally {
+      analyzeBtn.disabled = false;
+    }
   });
 }
